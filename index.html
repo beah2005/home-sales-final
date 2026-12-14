@@ -332,6 +332,34 @@
       font-weight: 750;
     }
 
+    .distribution-chart {
+      display: block;
+      width: 100%;
+      min-width: 940px;
+      height: auto;
+      font-family: inherit;
+    }
+
+    .distribution-chart text {
+      fill: var(--ink);
+      font-size: 11px;
+    }
+
+    .distribution-chart .chart-heading,
+    .distribution-chart .chart-tick {
+      fill: var(--muted);
+      font-size: 10px;
+    }
+
+    .distribution-chart .chart-heading { font-weight: 750; }
+    .distribution-chart .chart-grid { stroke: var(--line); stroke-width: 1; }
+    .distribution-chart .box-whisker { stroke: var(--teal); stroke-width: 1.5; }
+    .distribution-chart .box { fill: var(--soft-teal); stroke: var(--teal); stroke-width: 1.5; }
+    .distribution-chart .box-median { stroke: var(--gold); stroke-width: 2.5; }
+    .distribution-chart .box-outlier { fill: var(--muted); fill-opacity: 0.35; }
+    .distribution-chart .tax-dot { fill: var(--teal); stroke: var(--card); stroke-width: 2; }
+    .distribution-chart .tax-dot.leader { fill: var(--gold); }
+
     .table-wrap {
       overflow-x: auto;
       margin-top: 28px;
@@ -528,10 +556,10 @@
       </div>
       <p id="q5-answer" class="answer"></p>
       <figure aria-labelledby="q5-chart-caption">
-        <figcaption id="q5-chart-caption">Median days from listing to contract by campus area, highest to lowest.</figcaption>
-        <ol id="q5-chart" class="bar-chart"></ol>
+        <figcaption id="q5-chart-caption">Days on market by campus area. Boxes show the middle half of observed listings; the center line is the median.</figcaption>
+        <div id="q5-box-plot" class="slope-chart-wrap"></div>
       </figure>
-      <p class="method">Days on market is the number of days from list_date to contract_date. Rows missing either date are excluded; a blank is not counted as zero.</p>
+      <p class="method">Days on market is the number of days from list_date to contract_date. Boxes span the first to third quartile; whiskers reach the furthest values within 1.5 times the interquartile range, and points beyond them are outliers. Rows missing either date are excluded; a blank is not counted as zero.</p>
     </section>
 
     <section class="report-section" aria-labelledby="q6-heading">
@@ -541,8 +569,8 @@
       </div>
       <p id="q6-answer" class="answer"></p>
       <figure aria-labelledby="q6-chart-caption">
-        <figcaption id="q6-chart-caption">Total annual property tax divided by total sale price for eligible sales, highest to lowest.</figcaption>
-        <ol id="q6-chart" class="bar-chart"></ol>
+        <figcaption id="q6-chart-caption">One dot per campus area, positioned by total annual property tax as a share of eligible total sale price.</figcaption>
+        <div id="q6-dot-chart" class="slope-chart-wrap"></div>
       </figure>
       <p class="method">The numerator and denominator are summed by campus area. Only valid prices with tax_annual_amount greater than $0 and less than 10% of that sale's price are included.</p>
     </section>
@@ -591,19 +619,159 @@
       return `${sign}${percentFormat.format(Math.abs(value))}%`;
     }
 
-    function addCampusBarChart(elementId, campuses, valueKey, formatter) {
-      const chart = document.getElementById(elementId);
-      const max = Math.max(...campuses.map(campus => campus[valueKey]));
-      for (const campus of campuses) {
-        const row = makeElement("li", "bar-row");
-        row.append(makeElement("span", "bar-label", campus.name));
-        const track = makeElement("span", "bar-track");
-        const fill = makeElement("span", "bar-fill");
-        fill.style.width = `${(campus[valueKey] / max) * 100}%`;
-        track.append(fill);
-        row.append(track, makeElement("span", "bar-value", formatter(campus[valueKey])));
-        chart.append(row);
+    function niceTickStep(maxValue) {
+      const roughStep = maxValue / 5;
+      const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+      const normalized = roughStep / magnitude;
+      const multiplier = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+      return multiplier * magnitude;
+    }
+
+    function makeChartSvg(titleId, descriptionId, title, description, height) {
+      const namespace = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(namespace, "svg");
+      svg.classList.add("distribution-chart");
+      svg.setAttribute("viewBox", `0 0 980 ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-labelledby", `${titleId} ${descriptionId}`);
+      const add = (tag, attributes = {}, text) => {
+        const element = document.createElementNS(namespace, tag);
+        for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+        if (text !== undefined) element.textContent = text;
+        svg.append(element);
+        return element;
+      };
+      add("title", { id: titleId }, title);
+      add("desc", { id: descriptionId }, description);
+      return { svg, add };
+    }
+
+    function addChartAxis(add, options) {
+      const { left, top, bottom, step, max, formatter } = options;
+      const axisMax = Math.ceil(max / step) * step;
+      const plotWidth = 500;
+      const x = value => left + (value / axisMax) * plotWidth;
+      for (let value = 0; value <= axisMax; value += step) {
+        const tickX = x(value);
+        add("line", { x1: tickX, y1: top, x2: tickX, y2: bottom, class: "chart-grid" });
+        add("text", { x: tickX, y: bottom + 19, "text-anchor": "middle", class: "chart-tick" }, formatter(value));
       }
+      return { axisMax, x };
+    }
+
+    function addCampusBoxPlot(campuses) {
+      const rowHeight = 34;
+      const top = 36;
+      const axisY = top + campuses.length * rowHeight + 8;
+      const { svg, add } = makeChartSvg(
+        "q5-box-title",
+        "q5-box-description",
+        "Days on market by campus area",
+        "Horizontal box plots show the first quartile, median, and third quartile. Whiskers extend to observations within 1.5 interquartile ranges; individual points beyond the whiskers are outliers.",
+        axisY + 45
+      );
+      let maxDays = 0;
+      for (const campus of campuses) {
+        maxDays = Math.max(maxDays, ...campus.daysOnMarket);
+      }
+      const step = niceTickStep(maxDays || 1);
+      const { x } = addChartAxis(add, {
+        left: 340,
+        top: top - 8,
+        bottom: axisY,
+        step,
+        max: maxDays || 1,
+        formatter: value => `${dayFormat.format(value)} days`
+      });
+      add("text", { x: 962, y: 17, "text-anchor": "end", class: "chart-heading" }, "Median");
+
+      campuses.forEach((campus, index) => {
+        const values = [...campus.daysOnMarket].sort((a, b) => a - b);
+        const middle = Math.floor(values.length / 2);
+        const lowerHalf = values.slice(0, middle);
+        const upperHalf = values.slice(Math.ceil(values.length / 2));
+        const q1 = median(lowerHalf);
+        const med = median(values);
+        const q3 = median(upperHalf);
+        const iqr = q3 - q1;
+        const lowerFence = q1 - 1.5 * iqr;
+        const upperFence = q3 + 1.5 * iqr;
+        const lowerWhisker = values.find(value => value >= lowerFence);
+        let upperWhisker = lowerWhisker;
+        for (const value of values) {
+          if (value > upperFence) break;
+          upperWhisker = value;
+        }
+        const y = top + index * rowHeight + 10;
+        const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+        title.textContent = `${campus.name}: Q1 ${dayFormat.format(q1)} days, median ${dayFormat.format(med)} days, Q3 ${dayFormat.format(q3)} days; ${countFormat.format(values.length)} listings.`;
+        group.append(title);
+        add("text", { x: 310, y: y + 4, "text-anchor": "end" }, campus.name);
+        add("line", { x1: x(lowerWhisker), y1: y, x2: x(upperWhisker), y2: y, class: "box-whisker" });
+        add("line", { x1: x(lowerWhisker), y1: y - 5, x2: x(lowerWhisker), y2: y + 5, class: "box-whisker" });
+        add("line", { x1: x(upperWhisker), y1: y - 5, x2: x(upperWhisker), y2: y + 5, class: "box-whisker" });
+        add("rect", {
+          x: x(q1),
+          y: y - 7,
+          width: Math.max(2, x(q3) - x(q1)),
+          height: 14,
+          class: "box"
+        });
+        add("line", { x1: x(med), y1: y - 8, x2: x(med), y2: y + 8, class: "box-median" });
+        const outliers = values.filter(value => value < lowerFence || value > upperFence);
+        outliers.forEach((value, outlierIndex) => {
+          const point = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          point.setAttribute("cx", x(value));
+          point.setAttribute("cy", y + ((outlierIndex % 5) - 2) * 2);
+          point.setAttribute("r", "1.5");
+          point.setAttribute("class", "box-outlier");
+          group.append(point);
+        });
+        svg.append(group);
+        add("text", { x: 962, y: y + 4, "text-anchor": "end" }, `${dayFormat.format(med)} days`);
+      });
+
+      document.getElementById("q5-box-plot").append(svg);
+    }
+
+    function addCampusDotChart(campuses) {
+      const rowHeight = 34;
+      const top = 36;
+      const axisY = top + campuses.length * rowHeight + 8;
+      const maxBurden = Math.max(...campuses.map(campus => campus.taxBurden));
+      const { svg, add } = makeChartSvg(
+        "q6-dot-title",
+        "q6-dot-description",
+        "Annual property tax burden by campus area",
+        "Each dot marks a campus area's summed eligible annual property taxes divided by its summed eligible sale prices.",
+        axisY + 45
+      );
+      const step = niceTickStep(maxBurden || 1);
+      const { x } = addChartAxis(add, {
+        left: 340,
+        top: top - 8,
+        bottom: axisY,
+        step,
+        max: maxBurden || 1,
+        formatter: value => `${percentFormat.format(value)}%`
+      });
+      add("text", { x: 962, y: 17, "text-anchor": "end", class: "chart-heading" }, "Tax / sale price");
+      campuses.forEach((campus, index) => {
+        const y = top + index * rowHeight + 10;
+        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("cx", x(campus.taxBurden));
+        dot.setAttribute("cy", y);
+        dot.setAttribute("r", "5.5");
+        dot.setAttribute("class", `tax-dot${index === 0 ? " leader" : ""}`);
+        const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+        title.textContent = `${campus.name}: ${percentFormat.format(campus.taxBurden)}%`;
+        dot.append(title);
+        add("text", { x: 310, y: y + 4, "text-anchor": "end" }, campus.name);
+        svg.append(dot);
+        add("text", { x: 962, y: y + 4, "text-anchor": "end" }, `${percentFormat.format(campus.taxBurden)}%`);
+      });
+      document.getElementById("q6-dot-chart").append(svg);
     }
 
     function addCampusChangeChart(campuses) {
@@ -1007,13 +1175,13 @@
       const q5Fastest = q5Campuses.filter(campus => campus.medianDays === q5Campuses[q5Campuses.length - 1].medianDays);
       document.getElementById("q5-answer").textContent =
         `${q5Slowest.map(campus => campus.name).join(", ")} ${q5Slowest.length === 1 ? "was" : "were"} slowest at ${dayFormat.format(q5Slowest[0].medianDays)} median days; ${q5Fastest.map(campus => campus.name).join(", ")} ${q5Fastest.length === 1 ? "was" : "were"} fastest at ${dayFormat.format(q5Fastest[0].medianDays)} median days.`;
-      addCampusBarChart("q5-chart", q5Campuses, "medianDays", value => `${dayFormat.format(value)} days`);
+      addCampusBoxPlot(q5Campuses);
 
       const q6Highest = q6Campuses.filter(campus => campus.taxBurden === q6Campuses[0].taxBurden);
       const q6Lowest = q6Campuses.filter(campus => campus.taxBurden === q6Campuses[q6Campuses.length - 1].taxBurden);
       document.getElementById("q6-answer").textContent =
         `${q6Highest.map(campus => campus.name).join(", ")} had the highest tax burden at ${percentFormat.format(q6Highest[0].taxBurden)}%; ${q6Lowest.map(campus => campus.name).join(", ")} had the lowest at ${percentFormat.format(q6Lowest[0].taxBurden)}%.`;
-      addCampusBarChart("q6-chart", q6Campuses, "taxBurden", value => `${percentFormat.format(value)}%`);
+      addCampusDotChart(q6Campuses);
 
       document.getElementById("loading").hidden = true;
     }
