@@ -453,6 +453,64 @@
 
     .interactive-chart .bar-row .bar-fill.median { background: var(--gold); }
 
+    .column-chart-wrap { overflow-x: auto; }
+
+    .column-chart {
+      display: grid;
+      grid-auto-columns: minmax(38px, 1fr);
+      grid-auto-flow: column;
+      align-items: stretch;
+      gap: 9px;
+      min-width: 720px;
+      height: 286px;
+      margin: 0;
+      padding: 0 0 8px;
+      border-bottom: 1px solid var(--line);
+      list-style: none;
+    }
+
+    .column-item {
+      display: grid;
+      grid-template-rows: 1.3em minmax(0, 1fr) auto;
+      gap: 7px;
+      min-width: 0;
+      text-align: center;
+    }
+
+    .column-value {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .column-plot {
+      display: flex;
+      align-items: end;
+      justify-content: center;
+      min-height: 0;
+      background: var(--chart-track);
+    }
+
+    .column-fill {
+      display: block;
+      width: min(28px, 80%);
+      min-height: 0;
+      border-radius: 4px 4px 0 0;
+      background: var(--teal);
+    }
+
+    .column-item.leader .column-fill { background: var(--gold); }
+
+    .column-label {
+      overflow-wrap: anywhere;
+      font-size: 0.74rem;
+      font-weight: 650;
+      line-height: 1.2;
+    }
+
     footer {
       padding: 28px 4px 0;
       color: var(--muted);
@@ -670,7 +728,9 @@
       <p id="q9-answer" class="answer" aria-live="polite"></p>
       <figure aria-labelledby="q9-chart-caption">
         <figcaption id="q9-chart-caption">Sales by sale_date month, January through December. Months with no recorded sales are shown as zero.</figcaption>
-        <ol id="q9-chart" class="bar-chart interactive-chart"></ol>
+        <div class="column-chart-wrap">
+          <ol id="q9-chart" class="column-chart" aria-label="Monthly sale counts"></ol>
+        </div>
       </figure>
       <p class="method">Uses every row for the selected city and year that has a sale_date, regardless of sale price or other fields. Cities are city and state together.</p>
     </section>
@@ -688,7 +748,9 @@
       <p id="q10-answer" class="answer" aria-live="polite"></p>
       <figure aria-labelledby="q10-chart-caption">
         <figcaption id="q10-chart-caption">Matching sales by distance-to-campus band. The gold bar marks the band containing the median.</figcaption>
-        <ol id="q10-chart" class="bar-chart interactive-chart"></ol>
+        <div class="column-chart-wrap">
+          <ol id="q10-chart" class="column-chart" aria-label="Histogram of sales by one-mile distance-to-campus bands"></ol>
+        </div>
       </figure>
       <p class="method">Includes valid sale prices ($10,000 to $5,000,000, inclusive) at or below the selected maximum budget, in the selected campus area, with at least the selected number of bedrooms. Distance is straight-line miles_to_campus.</p>
     </section>
@@ -1011,6 +1073,25 @@
       }
     }
 
+    function addColumnChart(chartId, items) {
+      const chart = document.getElementById(chartId);
+      chart.replaceChildren();
+      const max = Math.max(0, ...items.map(item => item.value));
+      for (const item of items) {
+        const column = makeElement("li", `column-item${item.highlighted ? " leader" : ""}`);
+        column.setAttribute("aria-label", `${item.name}: ${countFormat.format(item.value)} ${item.value === 1 ? "sale" : "sales"}`);
+        column.title = `${item.name}: ${countFormat.format(item.value)} ${item.value === 1 ? "sale" : "sales"}`;
+        column.append(makeElement("span", "column-value", countFormat.format(item.value)));
+        const plot = makeElement("span", "column-plot");
+        const fill = makeElement("span", "column-fill");
+        fill.style.height = `${max > 0 ? (item.value / max) * 100 : 0}%`;
+        fill.setAttribute("aria-hidden", "true");
+        plot.append(fill);
+        column.append(plot, makeElement("span", "column-label", item.name));
+        chart.append(column);
+      }
+    }
+
     function renderQ7(sales, cityNames, selectedBeds) {
       const results = cityNames.map(name => {
         const prices = sales
@@ -1108,11 +1189,10 @@
         const leaders = monthNames.filter((_, index) => counts[index] === max);
         answer.textContent = `${leaders.join(", ")} ${leaders.length === 1 ? "had" : "tied for"} the most sales in ${selectedCity} in ${selectedYear}, with ${countFormat.format(max)} ${max === 1 ? "sale" : "sales"}${leaders.length > 1 ? " each" : ""}.`;
       }
-      addInteractiveChart("q9-chart", monthNames.map((name, index) => ({
+      addColumnChart("q9-chart", monthNames.map((name, index) => ({
         name,
         value: counts[index],
-        count: counts[index],
-        valueText: `${countFormat.format(counts[index])} ${counts[index] === 1 ? "sale" : "sales"}`
+        highlighted: max > 0 && counts[index] === max
       })));
     }
 
@@ -1148,11 +1228,9 @@
         counts[band] += 1;
       }
       const medianDistance = matches.length ? median(matches.map(sale => sale.miles)) : null;
-      addInteractiveChart("q10-chart", counts.map((count, index) => ({
+      addColumnChart("q10-chart", counts.map((count, index) => ({
         name: `${index}–${index + 1} miles`,
         value: count,
-        count,
-        valueText: `${countFormat.format(count)} ${count === 1 ? "sale" : "sales"}`,
         highlighted: medianDistance !== null && index === Math.min(bandCount - 1, Math.floor(medianDistance))
       })));
     }
@@ -1501,16 +1579,17 @@
 
       const cityNames = [...grouped.keys()].sort((a, b) => a.localeCompare(b));
       const bedroomOptions = [...new Set(interactiveSales.map(sale => sale.beds))].sort((a, b) => a - b);
+      const q7BedroomOptions = bedroomOptions.filter(beds => beds <= 4);
       const bedroomCounts = new Map();
       for (const sale of interactiveSales) bedroomCounts.set(sale.beds, (bedroomCounts.get(sale.beds) ?? 0) + 1);
-      const defaultBedrooms = [...bedroomOptions].sort((a, b) =>
+      const defaultBedrooms = [...q7BedroomOptions].sort((a, b) =>
         bedroomCounts.get(b) - bedroomCounts.get(a) || a - b
       )[0];
       const campusOptions = [...campuses.keys()].sort((a, b) => a.localeCompare(b));
       const years = [...new Set(interactiveSales
         .filter(sale => sale.saleYear !== null)
         .map(sale => sale.saleYear))].sort((a, b) => b - a);
-      populateSelect("q7-beds", bedroomOptions, value => `${value} ${value === 1 ? "bedroom" : "bedrooms"}`, defaultBedrooms);
+      populateSelect("q7-beds", q7BedroomOptions, value => `${value} ${value === 1 ? "bedroom" : "bedrooms"}`, defaultBedrooms);
       populateSelect("q9-city", cityNames);
       populateSelect("q9-year", years, String, years[0]);
       populateSelect("q10-campus", campusOptions);
