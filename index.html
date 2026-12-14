@@ -1069,6 +1069,47 @@
       <p class="method">Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. Values are as reported by the collection source, not verified against county records. Campus-area assignments use the nearest campus landmark; city map points use each city’s median recorded latitude and longitude.</p>
     </section>
 
+    <section class="report-section" aria-labelledby="insights-heading">
+      <div class="section-heading">
+        <span class="question-number">REFLECTION</span>
+        <h2 id="insights-heading">Insights</h2>
+      </div>
+      <h3>P1. Data quality: implausible sale prices</h3>
+      <p>The data description warns that sale prices include impossible values. I applied the same rule used by the rest of this report: keep prices from $10,000 through $5,000,000, inclusive. This excludes 71 of 35,442 sales: 40 below $10,000 and 31 above $5,000,000.</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Sale-price summaries before and after applying the valid-price rule</caption>
+          <thead>
+            <tr>
+              <th scope="col">Rows included</th>
+              <th scope="col">Sales</th>
+              <th scope="col">Median sale price</th>
+              <th scope="col">Mean sale price</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">All reported prices</th>
+              <td>35,442</td>
+              <td>$410,000</td>
+              <td>$509,380</td>
+            </tr>
+            <tr>
+              <th scope="row">$10,000–$5,000,000, inclusive</th>
+              <td>35,371</td>
+              <td>$410,000</td>
+              <td>$500,972</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="method">The median did not change, while the mean fell by about $8,408 after removing the 71 flagged prices. This shows how the extreme values pull up the mean; the median is more robust here. The dataset also warns that repeated street addresses can be separate units, so I keep sale records distinct rather than deduplicating by address.</p>
+
+      <h3>P2. Working with a coding agent</h3>
+      <p>For this project, I prefer a coding agent for building the complete website: it can connect calculations to the HTML, interactive charts, filters, and shareable page state directly. A pandas or SQL notebook would be a more natural place for quick exploratory calculations, but turning those results into a working, responsive site would still require implementing and checking the interface separately.</p>
+      <p>A concrete example of checking the agent’s work was the light-theme gold chart bar: its initial contrast measured 2.94:1. I caught that by checking contrast in both themes, and the agent corrected it to 3.37:1. This was a useful reminder to verify the rendered page, not just accept generated code.</p>
+    </section>
+
     <footer>
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
       <p>All statistics on this page are calculated in your browser from the published CSV. Displayed means are rounded to the nearest dollar; rankings use unrounded means.</p>
