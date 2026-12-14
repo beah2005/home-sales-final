@@ -23,6 +23,7 @@
       --highlight: #f5f0e5;
       --error-bg: #f8e3df;
       --error-ink: #752f24;
+      --decrease: #b96e18;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-synthesis: none;
       text-rendering: optimizeLegibility;
@@ -44,6 +45,7 @@
       --highlight: #35412e;
       --error-bg: #4a2d2a;
       --error-ink: #ffd0c7;
+      --decrease: #ffc36b;
     }
 
     * { box-sizing: border-box; }
@@ -262,6 +264,44 @@
     .paired-fill.mean { background: var(--teal); }
     .paired-fill.median { background: var(--gold); }
 
+    .change-chart {
+      display: grid;
+      gap: 11px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .change-row {
+      display: grid;
+      grid-template-columns: minmax(145px, 205px) minmax(80px, 1fr) 94px;
+      align-items: center;
+      gap: 14px;
+      min-height: 26px;
+    }
+
+    .change-track {
+      position: relative;
+      display: block;
+      height: 18px;
+      border-radius: 99px;
+      background:
+        linear-gradient(to right, transparent calc(50% - 1px), var(--muted) calc(50% - 1px), var(--muted) calc(50% + 1px), transparent calc(50% + 1px)),
+        var(--chart-track);
+    }
+
+    .change-fill {
+      position: absolute;
+      top: 2px;
+      height: 14px;
+      width: var(--bar-width);
+      border-radius: 99px;
+      background: var(--teal);
+    }
+
+    .change-fill.increase { left: 50%; }
+    .change-fill.decrease { left: calc(50% - var(--bar-width)); background: var(--decrease); }
+
     .slope-chart-wrap {
       overflow-x: auto;
     }
@@ -369,11 +409,11 @@
       .theme-toggle { grid-column: 2; grid-row: 1 / span 2; }
       h1 { margin-top: 32px; }
       .report-section { padding: 22px 18px; border-radius: 14px; }
-      .bar-row { grid-template-columns: minmax(115px, 1fr) minmax(48px, 1fr) 83px; gap: 9px; }
+      .bar-row, .change-row { grid-template-columns: minmax(115px, 1fr) minmax(48px, 1fr) 83px; gap: 9px; }
       .paired-row { grid-template-columns: minmax(115px, 1fr) minmax(48px, 1fr); gap: 9px; }
       .bar-label, .paired-label { font-size: 0.78rem; }
       .bar-value { font-size: 0.78rem; }
-      .bar-chart, .paired-chart { gap: 13px; }
+      .bar-chart, .paired-chart, .change-chart { gap: 13px; }
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -399,7 +439,7 @@
     </div>
     <header>
       <h1>What home prices reveal across college towns</h1>
-      <p class="dek">Two views of sale prices: where the typical sale is highest, and where unusually high prices pull the average furthest from the middle.</p>
+      <p class="dek">A data-driven look at home prices, market speed, and property taxes across college-town campus areas.</p>
     </header>
 
     <p id="loading" class="loading" role="status">Reading the sales data and calculating city results…</p>
@@ -468,6 +508,45 @@
       <p id="q3-method" class="method"></p>
     </section>
 
+    <section class="report-section" aria-labelledby="q4-heading">
+      <div class="section-heading">
+        <span class="question-number">QUESTION 04</span>
+        <h2 id="q4-heading">How did median sale prices change by campus area from 2024 to 2025?</h2>
+      </div>
+      <p id="q4-answer" class="answer"></p>
+      <figure aria-labelledby="q4-chart-caption">
+        <figcaption id="q4-chart-caption">Percent change in median sale price by campus area. Bars extend right for increases and left for decreases.</figcaption>
+        <ol id="q4-chart" class="change-chart"></ol>
+      </figure>
+      <p class="method">Each median uses valid sale prices ($10,000 to $5,000,000, inclusive) with a 2024 or 2025 sale date. Percent change is (2025 median − 2024 median) ÷ 2024 median. Campus areas are grouped by university.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="q5-heading">
+      <div class="section-heading">
+        <span class="question-number">QUESTION 05</span>
+        <h2 id="q5-heading">Which campus area has the longest time on the market?</h2>
+      </div>
+      <p id="q5-answer" class="answer"></p>
+      <figure aria-labelledby="q5-chart-caption">
+        <figcaption id="q5-chart-caption">Median days from listing to contract by campus area, highest to lowest.</figcaption>
+        <ol id="q5-chart" class="bar-chart"></ol>
+      </figure>
+      <p class="method">Days on market is the number of days from list_date to contract_date. Rows missing either date are excluded; a blank is not counted as zero.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="q6-heading">
+      <div class="section-heading">
+        <span class="question-number">QUESTION 06</span>
+        <h2 id="q6-heading">How does annual property tax compare with sale prices by campus area?</h2>
+      </div>
+      <p id="q6-answer" class="answer"></p>
+      <figure aria-labelledby="q6-chart-caption">
+        <figcaption id="q6-chart-caption">Total annual property tax divided by total sale price for eligible sales, highest to lowest.</figcaption>
+        <ol id="q6-chart" class="bar-chart"></ol>
+      </figure>
+      <p class="method">The numerator and denominator are summed by campus area. Only valid prices with tax_annual_amount greater than $0 and less than 10% of that sale's price are included.</p>
+    </section>
+
     <footer>
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
       <p>All statistics on this page are calculated in your browser from the published CSV. Displayed means are rounded to the nearest dollar; rankings use unrounded means.</p>
@@ -505,6 +584,43 @@
       minimumFractionDigits: 1
     });
     const countFormat = new Intl.NumberFormat("en-US");
+    const dayFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+
+    function formatChange(value) {
+      const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+      return `${sign}${percentFormat.format(Math.abs(value))}%`;
+    }
+
+    function addCampusBarChart(elementId, campuses, valueKey, formatter) {
+      const chart = document.getElementById(elementId);
+      const max = Math.max(...campuses.map(campus => campus[valueKey]));
+      for (const campus of campuses) {
+        const row = makeElement("li", "bar-row");
+        row.append(makeElement("span", "bar-label", campus.name));
+        const track = makeElement("span", "bar-track");
+        const fill = makeElement("span", "bar-fill");
+        fill.style.width = `${(campus[valueKey] / max) * 100}%`;
+        track.append(fill);
+        row.append(track, makeElement("span", "bar-value", formatter(campus[valueKey])));
+        chart.append(row);
+      }
+    }
+
+    function addCampusChangeChart(campuses) {
+      const chart = document.getElementById("q4-chart");
+      const max = Math.max(...campuses.map(campus => Math.abs(campus.changePercent)));
+      for (const campus of campuses) {
+        const row = makeElement("li", "change-row");
+        row.append(makeElement("span", "bar-label", campus.name));
+        const track = makeElement("span", "change-track");
+        const fill = makeElement("span", `change-fill ${campus.changePercent < 0 ? "decrease" : "increase"}`);
+        fill.style.setProperty("--bar-width", `${(Math.abs(campus.changePercent) / max) * 50}%`);
+        fill.title = `${campus.name}: ${formatChange(campus.changePercent)}`;
+        track.append(fill);
+        row.append(track, makeElement("span", "bar-value", formatChange(campus.changePercent)));
+        chart.append(row);
+      }
+    }
 
     function parseCsv(text) {
       const rows = [];
@@ -694,19 +810,36 @@
       const cityIndex = headers.indexOf("city");
       const stateIndex = headers.indexOf("state");
       const priceIndex = headers.indexOf("sale_price");
-      if ([cityIndex, stateIndex, priceIndex].some(index => index < 0)) {
-        throw new Error("The sales CSV is missing a required city, state, or sale_price column.");
+      const universityIndex = headers.indexOf("university");
+      const saleDateIndex = headers.indexOf("sale_date");
+      const listDateIndex = headers.indexOf("list_date");
+      const contractDateIndex = headers.indexOf("contract_date");
+      const taxIndex = headers.indexOf("tax_annual_amount");
+      if ([cityIndex, stateIndex, priceIndex, universityIndex, saleDateIndex, listDateIndex, contractDateIndex, taxIndex].some(index => index < 0)) {
+        throw new Error("The sales CSV is missing a required city, state, price, campus, date, or tax column.");
       }
 
       const grouped = new Map();
+      const campuses = new Map();
       let allCount = 0;
       let validCount = 0;
       for (const row of rows) {
         const price = Number(row[priceIndex]);
         const name = `${row[cityIndex]}, ${row[stateIndex]}`;
-        if (!Number.isFinite(price) || !row[cityIndex] || !row[stateIndex]) {
-          throw new Error("The sales CSV contains a row with an invalid sale price, city, or state.");
+        const campusName = row[universityIndex];
+        if (!Number.isFinite(price) || !row[cityIndex] || !row[stateIndex] || !campusName) {
+          throw new Error("The sales CSV contains a row with an invalid sale price, city, state, or campus.");
         }
+        if (!campuses.has(campusName)) {
+          campuses.set(campusName, {
+            name: campusName,
+            pricesByYear: { 2024: [], 2025: [] },
+            daysOnMarket: [],
+            taxTotal: 0,
+            eligiblePriceTotal: 0
+          });
+        }
+        const campus = campuses.get(campusName);
         if (!grouped.has(name)) {
           grouped.set(name, {
             name,
@@ -728,6 +861,38 @@
           city.validCount += 1;
           city.validPrices.push(price);
           validCount += 1;
+
+          const saleDate = row[saleDateIndex];
+          if (saleDate) {
+            const saleTime = Date.parse(`${saleDate}T00:00:00Z`);
+            if (!Number.isFinite(saleTime) || new Date(saleTime).toISOString().slice(0, 10) !== saleDate) {
+              throw new Error(`The sales CSV contains an invalid sale_date: ${saleDate}.`);
+            }
+            const saleYear = new Date(saleTime).getUTCFullYear();
+            if (saleYear === 2024 || saleYear === 2025) campus.pricesByYear[saleYear].push(price);
+          }
+
+          const tax = Number(row[taxIndex]);
+          if (Number.isFinite(tax) && tax > 0 && tax < price * 0.1) {
+            campus.taxTotal += tax;
+            campus.eligiblePriceTotal += price;
+          }
+        }
+
+        const listDate = row[listDateIndex];
+        const contractDate = row[contractDateIndex];
+        if (listDate && contractDate) {
+          const listTime = Date.parse(`${listDate}T00:00:00Z`);
+          const contractTime = Date.parse(`${contractDate}T00:00:00Z`);
+          if (
+            !Number.isFinite(listTime) ||
+            !Number.isFinite(contractTime) ||
+            new Date(listTime).toISOString().slice(0, 10) !== listDate ||
+            new Date(contractTime).toISOString().slice(0, 10) !== contractDate
+          ) {
+            throw new Error("The sales CSV contains an invalid list_date or contract_date.");
+          }
+          campus.daysOnMarket.push((contractTime - listTime) / 86400000);
         }
       }
 
@@ -800,6 +965,56 @@
         `Valid prices are ${moneyFormat.format(10000)} to ${moneyFormat.format(5000000)}, inclusive; all rows includes prices outside that range. Cities are city and state together. Mean prices are ranked using unrounded values; ties are ordered alphabetically by city and state.`;
 
       addRankSlopeChart(allCities, validCities);
+
+      const q4Campuses = [...campuses.values()]
+        .filter(campus => campus.pricesByYear[2024].length > 0 && campus.pricesByYear[2025].length > 0)
+        .map(campus => {
+          const median2024 = median(campus.pricesByYear[2024]);
+          const median2025 = median(campus.pricesByYear[2025]);
+          return {
+            ...campus,
+            median2024,
+            median2025,
+            changePercent: ((median2025 - median2024) / median2024) * 100
+          };
+        })
+        .sort((a, b) => b.changePercent - a.changePercent || a.name.localeCompare(b.name));
+      const q5Campuses = [...campuses.values()]
+        .filter(campus => campus.daysOnMarket.length > 0)
+        .map(campus => ({ ...campus, medianDays: median(campus.daysOnMarket) }))
+        .sort((a, b) => b.medianDays - a.medianDays || a.name.localeCompare(b.name));
+      const q6Campuses = [...campuses.values()]
+        .filter(campus => campus.eligiblePriceTotal > 0)
+        .map(campus => ({
+          ...campus,
+          taxBurden: (campus.taxTotal / campus.eligiblePriceTotal) * 100
+        }))
+        .sort((a, b) => b.taxBurden - a.taxBurden || a.name.localeCompare(b.name));
+      if (q4Campuses.length === 0 || q5Campuses.length === 0 || q6Campuses.length === 0) {
+        throw new Error("The sales CSV does not contain enough valid data to calculate campus-area results.");
+      }
+
+      const q4Leaders = q4Campuses.filter(campus => campus.changePercent === q4Campuses[0].changePercent);
+      const q4Decreases = q4Campuses.filter(campus => campus.changePercent < 0);
+      const decreaseText = q4Decreases.length
+        ? `Decreases occurred in ${q4Decreases.map(campus => `${campus.name} (${formatChange(campus.changePercent)})`).join(", ")}.`
+        : "No campus areas had a decrease.";
+      document.getElementById("q4-answer").textContent =
+        `${q4Leaders.map(campus => campus.name).join(", ")} had the largest increase, ${formatChange(q4Leaders[0].changePercent)}. ${decreaseText}`;
+      addCampusChangeChart(q4Campuses);
+
+      const q5Slowest = q5Campuses.filter(campus => campus.medianDays === q5Campuses[0].medianDays);
+      const q5Fastest = q5Campuses.filter(campus => campus.medianDays === q5Campuses[q5Campuses.length - 1].medianDays);
+      document.getElementById("q5-answer").textContent =
+        `${q5Slowest.map(campus => campus.name).join(", ")} ${q5Slowest.length === 1 ? "was" : "were"} slowest at ${dayFormat.format(q5Slowest[0].medianDays)} median days; ${q5Fastest.map(campus => campus.name).join(", ")} ${q5Fastest.length === 1 ? "was" : "were"} fastest at ${dayFormat.format(q5Fastest[0].medianDays)} median days.`;
+      addCampusBarChart("q5-chart", q5Campuses, "medianDays", value => `${dayFormat.format(value)} days`);
+
+      const q6Highest = q6Campuses.filter(campus => campus.taxBurden === q6Campuses[0].taxBurden);
+      const q6Lowest = q6Campuses.filter(campus => campus.taxBurden === q6Campuses[q6Campuses.length - 1].taxBurden);
+      document.getElementById("q6-answer").textContent =
+        `${q6Highest.map(campus => campus.name).join(", ")} had the highest tax burden at ${percentFormat.format(q6Highest[0].taxBurden)}%; ${q6Lowest.map(campus => campus.name).join(", ")} had the lowest at ${percentFormat.format(q6Lowest[0].taxBurden)}%.`;
+      addCampusBarChart("q6-chart", q6Campuses, "taxBurden", value => `${percentFormat.format(value)}%`);
+
       document.getElementById("loading").hidden = true;
     }
 
