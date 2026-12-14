@@ -14,14 +14,36 @@
       --paper: #f5f3ed;
       --card: #fffefa;
       --line: #d7ded9;
+      --table-line: #e8ece8;
       --teal: #167567;
       --teal-dark: #10584f;
-      --gold: #c17a22;
+      --gold: #b96e18;
       --soft-teal: #d9eae4;
-      --soft-gold: #f3e5cc;
+      --chart-track: #e9eeea;
+      --highlight: #f5f0e5;
+      --error-bg: #f8e3df;
+      --error-ink: #752f24;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-synthesis: none;
       text-rendering: optimizeLegibility;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --ink: #edf5f2;
+      --muted: #b2c4c0;
+      --paper: #101a1d;
+      --card: #19272a;
+      --line: #344649;
+      --table-line: #344649;
+      --teal: #68d2bb;
+      --teal-dark: #8ae0cc;
+      --gold: #ffc36b;
+      --soft-teal: #24433e;
+      --chart-track: #344449;
+      --highlight: #35412e;
+      --error-bg: #4a2d2a;
+      --error-ink: #ffd0c7;
     }
 
     * { box-sizing: border-box; }
@@ -53,7 +75,25 @@
       text-transform: uppercase;
     }
 
-    .masthead span:last-child { text-align: right; }
+    .masthead span:nth-child(2) { text-align: right; }
+
+    .theme-toggle {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+      font: inherit;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    .theme-toggle:focus-visible {
+      outline: 3px solid var(--teal);
+      outline-offset: 3px;
+    }
 
     h1, h2, p { margin-top: 0; }
 
@@ -156,7 +196,7 @@
       overflow: hidden;
       height: 14px;
       border-radius: 99px;
-      background: #e9eeea;
+      background: var(--chart-track);
     }
 
     .bar-fill, .paired-fill {
@@ -240,7 +280,7 @@
 
     th, td {
       padding: 10px 12px;
-      border-bottom: 1px solid #e8ece8;
+      border-bottom: 1px solid var(--table-line);
       text-align: right;
       white-space: nowrap;
     }
@@ -256,7 +296,7 @@
       font-weight: 700;
     }
 
-    tbody tr.highlight { background: #f5f0e5; }
+    tbody tr.highlight { background: var(--highlight); }
     tbody tr.highlight td:first-child { font-weight: 750; }
 
     .loading, .error {
@@ -266,7 +306,7 @@
       background: var(--soft-teal);
     }
 
-    .error { background: #f8e3df; color: #752f24; }
+    .error { background: var(--error-bg); color: var(--error-ink); }
     [hidden] { display: none !important; }
 
     footer {
@@ -283,7 +323,16 @@
         padding-top: 24px;
       }
 
-      .masthead { font-size: 0.65rem; }
+      .masthead {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        font-size: 0.65rem;
+      }
+
+      .masthead span:first-child { grid-column: 1; grid-row: 1; }
+      .masthead span:nth-child(2) { grid-column: 1; grid-row: 2; text-align: left; }
+      .theme-toggle { grid-column: 2; grid-row: 1 / span 2; }
       h1 { margin-top: 32px; }
       .report-section { padding: 22px 18px; border-radius: 14px; }
       .bar-row { grid-template-columns: minmax(115px, 1fr) minmax(48px, 1fr) 83px; gap: 9px; }
@@ -297,12 +346,22 @@
       .bar-fill, .paired-fill { transition: width 450ms ease-out; }
     }
   </style>
+  <script>
+    try {
+      if (localStorage.getItem("college-town-home-sales-theme") === "dark") {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch (error) {
+      console.warn("Could not read the saved color theme.", error);
+    }
+  </script>
 </head>
 <body>
   <main class="page">
     <div class="masthead">
       <span>College-town home sales</span>
       <span>Data report · March 2026</span>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
     </div>
     <header>
       <h1>What home prices reveal across college towns</h1>
@@ -364,6 +423,26 @@
   </main>
 
   <script>
+    const themeToggle = document.getElementById("theme-toggle");
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+
+    function setTheme(theme) {
+      const isDark = theme === "dark";
+      document.documentElement.dataset.theme = isDark ? "dark" : "light";
+      themeToggle.setAttribute("aria-pressed", String(isDark));
+      themeColor.content = isDark ? "#101a1d" : "#f5f3ed";
+      try {
+        localStorage.setItem("college-town-home-sales-theme", isDark ? "dark" : "light");
+      } catch (error) {
+        console.warn("Could not save the color theme preference.", error);
+      }
+    }
+
+    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    themeToggle.addEventListener("click", () => {
+      setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    });
+
     const moneyFormat = new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
