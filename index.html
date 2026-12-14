@@ -93,6 +93,12 @@
       font: inherit;
       letter-spacing: normal;
       text-transform: none;
+      transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--teal);
+      background: var(--soft-teal);
     }
 
     .theme-toggle:focus-visible {
@@ -198,6 +204,20 @@
       font-size: 0.88rem;
       font-weight: 650;
     }
+
+    .bar-row.answer-highlight .bar-label,
+    .paired-row.answer-highlight .paired-label,
+    .change-row.answer-highlight .bar-label {
+      color: var(--teal-dark);
+      font-weight: 800;
+    }
+
+    .bar-row.answer-highlight .bar-fill,
+    .change-row.answer-highlight .change-fill {
+      background: var(--gold);
+    }
+
+    .paired-row.answer-highlight .paired-fill.mean { background: var(--gold); }
 
     .bar-track, .paired-track {
       display: block;
@@ -445,6 +465,12 @@
       color: var(--ink);
       font: inherit;
       font-weight: 500;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+    }
+
+    .filter-control select:hover,
+    .filter-control input:hover {
+      border-color: var(--teal);
     }
 
     .filter-control select:focus-visible,
@@ -618,14 +644,59 @@
     .results-table th { text-align: left; }
     .results-table td { text-align: left; white-space: normal; }
     .sort-button {
-      padding: 4px 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 4px;
       border: 0;
+      border-radius: 5px;
       background: transparent;
       color: var(--muted);
       cursor: pointer;
       font: inherit;
       font-weight: 750;
       text-align: left;
+      transition: color 160ms ease, background-color 160ms ease;
+    }
+
+    .sort-button:hover {
+      background: var(--soft-teal);
+      color: var(--ink);
+    }
+
+    .sort-icon {
+      position: relative;
+      display: inline-block;
+      flex: 0 0 10px;
+      width: 10px;
+      height: 12px;
+      color: currentColor;
+    }
+
+    .sort-icon::before,
+    .sort-icon::after {
+      position: absolute;
+      left: 1px;
+      width: 8px;
+      height: 5px;
+      background: currentColor;
+      content: "";
+      opacity: 0.35;
+    }
+
+    .sort-icon::before {
+      top: 0;
+      clip-path: polygon(50% 0, 100% 75%, 0 75%);
+    }
+
+    .sort-icon::after {
+      bottom: 0;
+      clip-path: polygon(0 25%, 100% 25%, 50% 100%);
+    }
+
+    th[aria-sort="ascending"] .sort-icon::before,
+    th[aria-sort="descending"] .sort-icon::after {
+      opacity: 1;
     }
     .sort-button:focus-visible {
       outline: 3px solid var(--teal);
@@ -875,11 +946,11 @@
           <caption id="results-caption">Filtered results by city. Select a column heading to sort.</caption>
           <thead>
             <tr>
-              <th scope="col" aria-sort="ascending"><button class="sort-button" type="button" data-sort="city">City</button></th>
-              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="campus">Campus area</button></th>
-              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="count">Sales</button></th>
-              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="median">Median price</button></th>
-              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="distance">Median distance</button></th>
+              <th scope="col" aria-sort="ascending"><button class="sort-button" type="button" data-sort="city">City<span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="campus">Campus area<span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="count">Sales<span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="median">Median price<span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="distance">Median distance<span class="sort-icon" aria-hidden="true"></span></button></th>
             </tr>
           </thead>
           <tbody id="results-table"></tbody>
@@ -1380,7 +1451,7 @@
       const chart = document.getElementById("q4-chart");
       const max = Math.max(...campuses.map(campus => Math.abs(campus.changePercent)));
       for (const campus of campuses) {
-        const row = makeElement("li", "change-row");
+        const row = makeElement("li", `change-row${campus.changePercent === campuses[0].changePercent ? " answer-highlight" : ""}`);
         row.append(makeElement("span", "bar-label", campus.name));
         const track = makeElement("span", "change-track");
         const fill = makeElement("span", `change-fill ${campus.changePercent < 0 ? "decrease" : "increase"}`);
@@ -1472,7 +1543,7 @@
       chart.replaceChildren();
       const max = Math.max(0, ...items.map(item => item.value ?? 0));
       for (const item of items) {
-        const row = makeElement("li", "bar-row");
+        const row = makeElement("li", `bar-row${item.highlighted ? " answer-highlight" : ""}`);
         row.append(makeElement("span", "bar-label", item.name));
         const track = makeElement("span", "bar-track");
         const fill = makeElement("span", `bar-fill${item.highlighted ? " median" : ""}`);
@@ -1536,6 +1607,7 @@
       }
       addInteractiveChart("q7-chart", results.map(result => ({
         ...result,
+        highlighted: result.value !== null && result.value === eligible[0]?.value,
         formattedValue: result.value === null ? undefined : exactMoneyFormat.format(result.value)
       })));
     }
@@ -1584,6 +1656,7 @@
       }
       addInteractiveChart("q8-chart", results.map(result => ({
         ...result,
+        highlighted: result.value !== null && result.value === eligible[0]?.value,
         formattedValue: result.value === null ? undefined : `${dayFormat.format(result.value)} ${result.value === 1 ? "day" : "days"}`
       })));
     }
@@ -2071,7 +2144,7 @@
       const chart = document.getElementById("median-chart");
       const max = cities[0].validMedian;
       for (const city of cities) {
-        const row = makeElement("li", "bar-row");
+        const row = makeElement("li", `bar-row${city.validMedian === max ? " answer-highlight" : ""}`);
         row.append(makeElement("span", "bar-label", city.name));
         const track = makeElement("span", "bar-track");
         const fill = makeElement("span", "bar-fill");
@@ -2086,7 +2159,7 @@
       const chart = document.getElementById("mean-chart");
       const max = Math.max(...cities.map(city => city.mean));
       for (const city of cities) {
-        const row = makeElement("li", "paired-row");
+        const row = makeElement("li", `paired-row${city === cities[0] ? " answer-highlight" : ""}`);
         row.append(makeElement("span", "paired-label", city.name));
         const bars = makeElement("span", "paired-bars");
         for (const [value, kind] of [[city.mean, "mean"], [city.median, "median"]]) {
