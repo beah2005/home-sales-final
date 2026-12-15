@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f3ed">
-  <title>College-town home sales — a data report</title>
+  <title>College-Town Home Sales | Data Report</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -181,6 +181,36 @@
       color: var(--muted);
       font-size: 0.88rem;
       line-height: 1.55;
+    }
+
+    .chart-axis-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 9px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 750;
+      letter-spacing: 0.045em;
+      text-transform: uppercase;
+    }
+
+    .chart-tooltip {
+      position: fixed;
+      z-index: 20;
+      max-width: min(280px, calc(100vw - 24px));
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--card);
+      box-shadow: 0 8px 24px rgb(23 45 53 / 16%);
+      color: var(--ink);
+      font-size: 0.76rem;
+      font-weight: 600;
+      line-height: 1.4;
+      pointer-events: none;
+      text-align: left;
+      white-space: normal;
     }
 
     .bar-chart, .paired-chart {
@@ -434,6 +464,24 @@
       background: var(--soft-teal);
     }
 
+    .loading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--teal-dark);
+      font-weight: 700;
+    }
+
+    .loading::before {
+      width: 15px;
+      height: 15px;
+      flex: 0 0 15px;
+      border: 2px solid var(--line);
+      border-right-color: var(--teal);
+      border-radius: 50%;
+      content: "";
+    }
+
     .error { background: var(--error-bg); color: var(--error-ink); }
     [hidden] { display: none !important; }
 
@@ -447,6 +495,7 @@
 
     .filter-control {
       display: grid;
+      align-content: start;
       gap: 6px;
       min-width: min(100%, 190px);
       color: var(--muted);
@@ -664,6 +713,11 @@
       color: var(--ink);
     }
 
+    .results-table th[aria-sort="ascending"] .sort-button,
+    .results-table th[aria-sort="descending"] .sort-button {
+      color: var(--teal-dark);
+    }
+
     .sort-icon {
       position: relative;
       display: inline-block;
@@ -736,6 +790,12 @@
       gap: 7px;
       min-width: 0;
       text-align: center;
+    }
+
+    .column-item:focus-visible {
+      border-radius: 6px;
+      outline: 3px solid var(--teal);
+      outline-offset: 3px;
     }
 
     .column-value {
@@ -828,12 +888,78 @@
       .table-wrap { overflow-x: visible; }
       .table-wrap table { table-layout: fixed; font-size: 0.74rem; }
       .table-wrap th, .table-wrap td { padding: 8px 4px; white-space: normal; overflow-wrap: anywhere; }
-      .results-table { table-layout: fixed; font-size: 0.76rem; }
-      .results-table th, .results-table td { padding: 8px 4px; overflow-wrap: anywhere; }
+      .results-table-wrap { overflow: visible; }
+      .results-table { display: block; width: 100%; font-size: 0.82rem; }
+      .results-table caption { display: block; }
+      .results-table thead { display: block; margin-bottom: 10px; }
+      .results-table thead tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .results-table th {
+        display: block;
+        padding: 0;
+        border: 0;
+        text-align: left;
+      }
+      .results-table .sort-button {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 36px;
+        padding: 7px 8px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: var(--paper);
+        font-size: 0.72rem;
+        overflow-wrap: anywhere;
+      }
+      .results-table tbody {
+        display: grid;
+        gap: 8px;
+      }
+      .results-table tbody tr {
+        display: block;
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--paper);
+      }
+      .results-table tbody td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 5px 0;
+        border: 0;
+        text-align: right;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .results-table tbody td::before {
+        color: var(--muted);
+        content: attr(data-label);
+        font-size: 0.72rem;
+        font-weight: 750;
+        text-align: left;
+      }
+      .results-table tbody td:first-child {
+        display: block;
+        padding-top: 2px;
+        border-bottom: 1px solid var(--table-line);
+        font-weight: 800;
+        text-align: left;
+      }
+      .results-table tbody td:first-child::before { content: none; }
     }
 
     @media (prefers-reduced-motion: no-preference) {
       .bar-fill, .paired-fill { transition: width 450ms ease-out; }
+      .loading::before { animation: loading-spin 850ms linear infinite; }
+    }
+
+    @keyframes loading-spin {
+      to { transform: rotate(360deg); }
     }
   </style>
   <script>
@@ -858,8 +984,9 @@
       <p class="dek">A data-driven look at home prices, market speed, and property taxes across college-town campus areas.</p>
     </header>
 
-    <p id="loading" class="loading" role="status">Reading the sales data and calculating city results…</p>
+    <p id="loading" class="loading" role="status">Loading sales data and preparing your report…</p>
     <p id="error" class="error" role="alert" hidden></p>
+    <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
     <section class="report-section" aria-labelledby="explorer-heading">
       <div class="section-heading">
@@ -967,6 +1094,7 @@
       <p id="q1-answer" class="answer"></p>
       <figure aria-labelledby="q1-chart-caption">
         <figcaption id="q1-chart-caption">Median sale price by city, highest to lowest. Bars share a common scale.</figcaption>
+        <p class="chart-axis-label"><span>City</span><span>Median sale price (USD)</span></p>
         <ol id="median-chart" class="bar-chart"></ol>
       </figure>
       <p class="method">Q1 includes valid sale prices from $10,000 to $5,000,000, inclusive. Each city is grouped with its state.</p>
@@ -981,6 +1109,7 @@
       <p id="q2-explanation" class="method"></p>
       <figure aria-labelledby="q2-chart-caption" style="margin-top: 26px">
         <figcaption id="q2-chart-caption">Mean and median sale price by city. Both bars use the same scale.</figcaption>
+        <p class="chart-axis-label"><span>City</span><span>Sale price (USD)</span></p>
         <div class="legend" aria-hidden="true">
           <span class="legend-item"><span class="legend-swatch"></span>Mean</span>
           <span class="legend-item"><span class="legend-swatch median"></span>Median</span>
@@ -1030,6 +1159,7 @@
       <p id="q4-answer" class="answer"></p>
       <figure aria-labelledby="q4-chart-caption">
         <figcaption id="q4-chart-caption">Percent change in median sale price by campus area. Bars extend right for increases and left for decreases.</figcaption>
+        <p class="chart-axis-label"><span>Campus area</span><span>Change in median sale price (%)</span></p>
         <ol id="q4-chart" class="change-chart"></ol>
       </figure>
       <p class="method">Each median uses valid sale prices ($10,000 to $5,000,000, inclusive) with a 2024 or 2025 sale date. Percent change is (2025 median − 2024 median) ÷ 2024 median. Campus areas are grouped by university.</p>
@@ -1072,6 +1202,7 @@
       <p id="q7-answer" class="answer" aria-live="polite"></p>
       <figure aria-labelledby="q7-chart-caption">
         <figcaption id="q7-chart-caption">Median valid sale price and number of sales by city. Cities without matching sales remain visible.</figcaption>
+        <p class="chart-axis-label"><span>City</span><span>Median sale price (USD)</span></p>
         <ol id="q7-chart" class="bar-chart interactive-chart"></ol>
       </figure>
       <p class="method">Includes only sales with exactly the selected number of bedrooms and valid sale prices ($10,000 to $5,000,000, inclusive). Each city is city and state together; the count is the number of sales used for its median.</p>
@@ -1089,6 +1220,7 @@
       <p id="q8-answer" class="answer" aria-live="polite"></p>
       <figure aria-labelledby="q8-chart-caption">
         <figcaption id="q8-chart-caption">Median days from listing to contract and number of eligible sales by city. Cities without matching sales remain visible.</figcaption>
+        <p class="chart-axis-label"><span>City</span><span>Median days on market</span></p>
         <ol id="q8-chart" class="bar-chart interactive-chart"></ol>
       </figure>
       <p class="method">The selected sale-price range is inclusive. A sale is included only when both list_date and contract_date are present; days on market is contract_date minus list_date, not sale_date minus list_date. The default range is the valid-price range; custom bounds can include reported prices outside it.</p>
@@ -1106,6 +1238,7 @@
       <p id="q9-answer" class="answer" aria-live="polite"></p>
       <figure aria-labelledby="q9-chart-caption">
         <figcaption id="q9-chart-caption">Sales by sale_date month, January through December. Months with no recorded sales are shown as zero.</figcaption>
+        <p class="chart-axis-label"><span>Month</span><span>Number of sales</span></p>
         <div class="column-chart-wrap">
           <ol id="q9-chart" class="column-chart" aria-label="Monthly sale counts"></ol>
         </div>
@@ -1126,6 +1259,7 @@
       <p id="q10-answer" class="answer" aria-live="polite"></p>
       <figure aria-labelledby="q10-chart-caption">
         <figcaption id="q10-chart-caption">Matching sales by distance-to-campus band. The gold bar marks the band containing the median.</figcaption>
+        <p class="chart-axis-label"><span>One-mile band starts at (miles)</span><span>Number of sales</span></p>
         <div class="column-chart-wrap">
           <ol id="q10-chart" class="column-chart" aria-label="Histogram of sales by one-mile distance-to-campus bands"></ol>
         </div>
@@ -1215,6 +1349,66 @@
     themeToggle.addEventListener("click", () => {
       setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
     });
+
+    const chartTooltip = document.getElementById("chart-tooltip");
+    let activeTooltipTarget = null;
+
+    function hideChartTooltip() {
+      chartTooltip.hidden = true;
+      activeTooltipTarget = null;
+    }
+
+    function positionChartTooltip(x, y) {
+      const width = chartTooltip.offsetWidth;
+      const height = chartTooltip.offsetHeight;
+      const left = Math.max(width / 2 + 8, Math.min(window.innerWidth - width / 2 - 8, x));
+      const above = y > height + 20;
+      chartTooltip.style.left = `${left}px`;
+      chartTooltip.style.top = `${above ? y - 12 : y + 12}px`;
+      chartTooltip.style.transform = above ? "translate(-50%, -100%)" : "translate(-50%, 0)";
+    }
+
+    function showChartTooltip(target, x, y) {
+      const tooltipTarget = target.closest("[data-tooltip]");
+      if (!tooltipTarget) return;
+      activeTooltipTarget = tooltipTarget;
+      chartTooltip.textContent = tooltipTarget.dataset.tooltip;
+      chartTooltip.hidden = false;
+      positionChartTooltip(x, y);
+    }
+
+    document.addEventListener("pointerover", event => {
+      if (event.target instanceof Element) {
+        showChartTooltip(event.target, event.clientX, event.clientY);
+      }
+    });
+    document.addEventListener("pointermove", event => {
+      if (activeTooltipTarget && event.target instanceof Node && activeTooltipTarget.contains(event.target)) {
+        positionChartTooltip(event.clientX, event.clientY);
+      }
+    });
+    document.addEventListener("pointerout", event => {
+      if (
+        activeTooltipTarget &&
+        event.target instanceof Node &&
+        activeTooltipTarget.contains(event.target) &&
+        !(event.relatedTarget instanceof Node && activeTooltipTarget.contains(event.relatedTarget))
+      ) {
+        hideChartTooltip();
+      }
+    });
+    document.addEventListener("focusin", event => {
+      if (event.target instanceof Element) {
+        const rect = event.target.getBoundingClientRect();
+        showChartTooltip(event.target, rect.left + rect.width / 2, rect.top);
+      }
+    });
+    document.addEventListener("focusout", event => {
+      if (activeTooltipTarget && !activeTooltipTarget.contains(event.relatedTarget)) {
+        hideChartTooltip();
+      }
+    });
+    window.addEventListener("scroll", hideChartTooltip, true);
 
     const moneyFormat = new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -1370,21 +1564,22 @@
         }
         const y = top + index * rowHeight + (compact ? rowHeight / 2 : 10);
         const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-        title.textContent = `${campus.name}: Q1 ${dayFormat.format(q1)} days, median ${dayFormat.format(med)} days, Q3 ${dayFormat.format(q3)} days; ${countFormat.format(values.length)} listings.`;
-        group.append(title);
+        const tooltip = `${campus.name}: Q1 ${dayFormat.format(q1)} days, median ${dayFormat.format(med)} days, Q3 ${dayFormat.format(q3)} days; ${countFormat.format(values.length)} listings.`;
+        group.dataset.tooltip = tooltip;
+        group.setAttribute("aria-label", tooltip);
         addChartLabel(add, campus.name, compact ? 132 : 310, y, compact);
-        add("line", { x1: x(lowerWhisker), y1: y, x2: x(upperWhisker), y2: y, class: "box-whisker" });
-        add("line", { x1: x(lowerWhisker), y1: y - 5, x2: x(lowerWhisker), y2: y + 5, class: "box-whisker" });
-        add("line", { x1: x(upperWhisker), y1: y - 5, x2: x(upperWhisker), y2: y + 5, class: "box-whisker" });
+        add("line", { x1: x(lowerWhisker), y1: y, x2: x(upperWhisker), y2: y, class: "box-whisker", "data-tooltip": tooltip });
+        add("line", { x1: x(lowerWhisker), y1: y - 5, x2: x(lowerWhisker), y2: y + 5, class: "box-whisker", "data-tooltip": tooltip });
+        add("line", { x1: x(upperWhisker), y1: y - 5, x2: x(upperWhisker), y2: y + 5, class: "box-whisker", "data-tooltip": tooltip });
         add("rect", {
           x: x(q1),
           y: y - 7,
           width: Math.max(2, x(q3) - x(q1)),
           height: 14,
-          class: "box"
+          class: "box",
+          "data-tooltip": tooltip
         });
-        add("line", { x1: x(med), y1: y - 8, x2: x(med), y2: y + 8, class: "box-median" });
+        add("line", { x1: x(med), y1: y - 8, x2: x(med), y2: y + 8, class: "box-median", "data-tooltip": tooltip });
         const outliers = values.filter(value => value < lowerFence || value > upperFence);
         outliers.forEach((value, outlierIndex) => {
           const point = document.createElementNS("http://www.w3.org/2000/svg", "circle");
@@ -1392,6 +1587,7 @@
           point.setAttribute("cy", y + ((outlierIndex % 5) - 2) * 2);
           point.setAttribute("r", "1.5");
           point.setAttribute("class", "box-outlier");
+          point.dataset.tooltip = tooltip;
           group.append(point);
         });
         svg.append(group);
@@ -1437,9 +1633,9 @@
         dot.setAttribute("cy", y);
         dot.setAttribute("r", "5.5");
         dot.setAttribute("class", `tax-dot${index === 0 ? " leader" : ""}`);
-        const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-        title.textContent = `${campus.name}: ${percentFormat.format(campus.taxBurden)}%`;
-        dot.append(title);
+        const tooltip = `${campus.name}: ${percentFormat.format(campus.taxBurden)}%`;
+        dot.dataset.tooltip = tooltip;
+        dot.setAttribute("aria-label", tooltip);
         addChartLabel(add, campus.name, compact ? 132 : 310, y, compact);
         svg.append(dot);
         add("text", { x: valueX, y: y + 4, "text-anchor": "end" }, `${percentFormat.format(campus.taxBurden)}%`);
@@ -1452,11 +1648,11 @@
       const max = Math.max(...campuses.map(campus => Math.abs(campus.changePercent)));
       for (const campus of campuses) {
         const row = makeElement("li", `change-row${campus.changePercent === campuses[0].changePercent ? " answer-highlight" : ""}`);
+        row.dataset.tooltip = `${campus.name}: ${formatChange(campus.changePercent)}`;
         row.append(makeElement("span", "bar-label", campus.name));
         const track = makeElement("span", "change-track");
         const fill = makeElement("span", `change-fill ${campus.changePercent < 0 ? "decrease" : "increase"}`);
         fill.style.setProperty("--bar-width", `${(Math.abs(campus.changePercent) / max) * 50}%`);
-        fill.title = `${campus.name}: ${formatChange(campus.changePercent)}`;
         track.append(fill);
         row.append(track, makeElement("span", "bar-value", formatChange(campus.changePercent)));
         chart.append(row);
@@ -1554,6 +1750,7 @@
         const value = item.valueText ?? (item.value === null
           ? "No sales · 0 sales"
           : `${item.formattedValue} · ${countFormat.format(item.count)} ${item.count === 1 ? "sale" : "sales"}`);
+        row.dataset.tooltip = `${item.name}: ${value}`;
         row.append(track, makeElement("span", "bar-value", value));
         chart.append(row);
       }
@@ -1566,14 +1763,15 @@
       for (const item of items) {
         const column = makeElement("li", `column-item${item.highlighted ? " leader" : ""}`);
         column.setAttribute("aria-label", `${item.name}: ${countFormat.format(item.value)} ${item.value === 1 ? "sale" : "sales"}`);
-        column.title = `${item.name}: ${countFormat.format(item.value)} ${item.value === 1 ? "sale" : "sales"}`;
+        column.tabIndex = 0;
+        column.dataset.tooltip = `${item.name}: ${countFormat.format(item.value)} ${item.value === 1 ? "sale" : "sales"}`;
         column.append(makeElement("span", "column-value", countFormat.format(item.value)));
         const plot = makeElement("span", "column-plot");
         const fill = makeElement("span", "column-fill");
         fill.style.height = `${max > 0 ? (item.value / max) * 100 : 0}%`;
         fill.setAttribute("aria-hidden", "true");
         plot.append(fill);
-        column.append(plot, makeElement("span", "column-label", item.name));
+        column.append(plot, makeElement("span", "column-label", item.label ?? item.name));
         chart.append(column);
       }
     }
@@ -1679,6 +1877,7 @@
       }
       addColumnChart("q9-chart", monthNames.map((name, index) => ({
         name,
+        label: name.slice(0, 3),
         value: counts[index],
         highlighted: max > 0 && counts[index] === max
       })));
@@ -1718,6 +1917,7 @@
       const medianDistance = matches.length ? median(matches.map(sale => sale.miles)) : null;
       addColumnChart("q10-chart", counts.map((count, index) => ({
         name: `${index}–${index + 1} miles`,
+        label: String(index),
         value: count,
         highlighted: medianDistance !== null && index === Math.min(bandCount - 1, Math.floor(medianDistance))
       })));
@@ -1855,20 +2055,25 @@
       body.replaceChildren();
       if (!rows.length) {
         const row = makeElement("tr");
-        const cell = makeElement("td", "", "No sales match these filters.");
+        const cell = makeElement("td", "", "No sales match these filters. Try changing a selection or widening a range.");
         cell.colSpan = 5;
         row.append(cell);
         body.append(row);
       } else {
         for (const item of rows) {
           const row = makeElement("tr");
-          row.append(
-            makeElement("td", "", item.name),
-            makeElement("td", "", item.campus),
-            makeElement("td", "", countFormat.format(item.count)),
-            makeElement("td", "", item.median === null ? "—" : moneyFormat.format(item.median)),
-            makeElement("td", "", `${distanceFormat.format(item.distance)} mi`)
-          );
+          const cells = [
+            ["City", item.name],
+            ["Campus area", item.campus],
+            ["Sales", countFormat.format(item.count)],
+            ["Median price", item.median === null ? "—" : moneyFormat.format(item.median)],
+            ["Median distance", `${distanceFormat.format(item.distance)} mi`]
+          ];
+          for (const [label, value] of cells) {
+            const cell = makeElement("td", "", value);
+            cell.dataset.label = label;
+            row.append(cell);
+          }
           body.append(row);
         }
       }
@@ -1921,9 +2126,7 @@
           "aria-label": `Filter by ${location.name}`,
           "aria-pressed": String(selected)
         });
-        const title = document.createElementNS(namespace, "title");
-        title.textContent = `${location.name} — select to filter`;
-        point.append(title);
+        point.dataset.tooltip = `${location.name} — select to filter`;
         const chooseCity = () => {
           const citySelect = document.getElementById("filter-city");
           const campusSelect = document.getElementById("filter-campus");
@@ -2145,6 +2348,7 @@
       const max = cities[0].validMedian;
       for (const city of cities) {
         const row = makeElement("li", `bar-row${city.validMedian === max ? " answer-highlight" : ""}`);
+        row.dataset.tooltip = `${city.name}: ${moneyFormat.format(city.validMedian)}`;
         row.append(makeElement("span", "bar-label", city.name));
         const track = makeElement("span", "bar-track");
         const fill = makeElement("span", "bar-fill");
@@ -2160,13 +2364,13 @@
       const max = Math.max(...cities.map(city => city.mean));
       for (const city of cities) {
         const row = makeElement("li", `paired-row${city === cities[0] ? " answer-highlight" : ""}`);
+        row.dataset.tooltip = `${city.name}: mean ${moneyFormat.format(city.mean)}; median ${moneyFormat.format(city.median)}`;
         row.append(makeElement("span", "paired-label", city.name));
         const bars = makeElement("span", "paired-bars");
         for (const [value, kind] of [[city.mean, "mean"], [city.median, "median"]]) {
           const track = makeElement("span", "paired-track");
           const fill = makeElement("span", `paired-fill ${kind}`);
           fill.style.width = `${(value / max) * 100}%`;
-          fill.title = `${city.name} ${kind}: ${moneyFormat.format(value)}`;
           track.append(fill);
           bars.append(track);
         }
